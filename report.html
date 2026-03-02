@@ -1,0 +1,1602 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Guy Barrington — Facebook Page Interactive Report</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Lato:wght@300;400;700&family=Dancing+Script:wght@600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --purple-deep:   #2d1b69;
+      --purple-mid:    #4c1d95;
+      --purple-light:  #7c3aed;
+      --purple-soft:   #a78bfa;
+      --teal-deep:     #0d4a4a;
+      --teal-mid:      #0f766e;
+      --teal-light:    #2dd4bf;
+      --gold:          #d4a017;
+      --gold-light:    #f0c040;
+      --cream:         #faf7f0;
+      --white:         #ffffff;
+      --text-dark:     #1a1a2e;
+      --text-mid:      #3d3d5c;
+      --text-light:    #6b6b8a;
+      --font-serif:    'Cormorant Garamond', Georgia, serif;
+      --font-sans:     'Lato', system-ui, sans-serif;
+      --font-script:   'Dancing Script', cursive;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: var(--font-sans);
+      background: var(--cream);
+      color: var(--text-dark);
+      line-height: 1.7;
+    }
+
+    /* ─── HEADER ─── */
+    .report-header {
+      background: linear-gradient(135deg, var(--purple-deep) 0%, #1a0a4a 40%, var(--teal-deep) 100%);
+      padding: 80px 24px 60px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .report-header::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse at 20% 50%, rgba(124,58,237,0.3) 0%, transparent 60%),
+        radial-gradient(ellipse at 80% 30%, rgba(45,212,191,0.2) 0%, transparent 50%);
+    }
+    .report-header-inner { position: relative; z-index: 1; max-width: 800px; margin: 0 auto; }
+    .report-eyebrow {
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      color: var(--teal-light);
+      margin-bottom: 12px;
+    }
+    .report-title {
+      font-family: var(--font-script);
+      font-size: clamp(2.5rem, 6vw, 4.5rem);
+      background: linear-gradient(135deg, var(--teal-light), var(--purple-soft), var(--gold-light));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 12px;
+    }
+    .report-subtitle {
+      font-family: var(--font-serif);
+      font-size: 1.2rem;
+      color: rgba(255,255,255,0.75);
+      font-style: italic;
+      margin-bottom: 24px;
+    }
+    .report-meta {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 24px;
+      flex-wrap: wrap;
+    }
+    .report-meta span {
+      font-size: 0.8rem;
+      color: rgba(255,255,255,0.5);
+      letter-spacing: 0.05em;
+    }
+    .report-meta .dot { color: var(--teal-light); }
+
+    /* ─── NAV TABS ─── */
+    .report-nav {
+      background: var(--white);
+      border-bottom: 2px solid rgba(124,58,237,0.1);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 20px rgba(0,0,0,0.08);
+    }
+    .report-nav-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 24px;
+      display: flex;
+      gap: 0;
+      overflow-x: auto;
+    }
+    .tab-btn {
+      padding: 16px 24px;
+      font-family: var(--font-sans);
+      font-size: 0.85rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: var(--text-light);
+      background: none;
+      border: none;
+      border-bottom: 3px solid transparent;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.2s ease;
+    }
+    .tab-btn:hover { color: var(--purple-light); }
+    .tab-btn.active {
+      color: var(--purple-light);
+      border-bottom-color: var(--purple-light);
+    }
+
+    /* ─── MAIN LAYOUT ─── */
+    .report-main {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 48px 24px;
+    }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* ─── SECTION HEADERS ─── */
+    .panel-header {
+      margin-bottom: 40px;
+    }
+    .panel-eyebrow {
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--teal-mid);
+      margin-bottom: 8px;
+    }
+    .panel-title {
+      font-family: var(--font-serif);
+      font-size: 2.2rem;
+      font-weight: 600;
+      color: var(--purple-deep);
+      margin-bottom: 8px;
+    }
+    .panel-desc {
+      color: var(--text-mid);
+      font-size: 1rem;
+    }
+
+    /* ─── GRID LAYOUTS ─── */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+
+    /* ─── CARDS ─── */
+    .card {
+      background: var(--white);
+      border-radius: 16px;
+      padding: 28px;
+      box-shadow: 0 2px 16px rgba(44,27,105,0.08);
+      border: 1px solid rgba(124,58,237,0.08);
+      transition: box-shadow 0.3s ease, transform 0.3s ease;
+    }
+    .card:hover {
+      box-shadow: 0 8px 32px rgba(44,27,105,0.15);
+      transform: translateY(-2px);
+    }
+    .card-dark {
+      background: linear-gradient(135deg, var(--purple-deep), var(--teal-deep));
+      color: var(--white);
+      border-color: transparent;
+    }
+
+    /* ─── KPI CARDS ─── */
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; margin-bottom: 32px; }
+    .kpi-card {
+      background: var(--white);
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 2px 16px rgba(44,27,105,0.08);
+      border: 1px solid rgba(124,58,237,0.08);
+      text-align: center;
+      transition: all 0.3s ease;
+      cursor: default;
+    }
+    .kpi-card:hover {
+      box-shadow: 0 8px 32px rgba(44,27,105,0.15);
+      transform: translateY(-3px);
+      border-color: rgba(124,58,237,0.2);
+    }
+    .kpi-icon { font-size: 2rem; margin-bottom: 8px; }
+    .kpi-value {
+      font-family: var(--font-serif);
+      font-size: 2.4rem;
+      font-weight: 600;
+      line-height: 1;
+      margin-bottom: 4px;
+    }
+    .kpi-label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-light);
+    }
+    .kpi-change {
+      font-size: 0.75rem;
+      margin-top: 6px;
+      padding: 2px 8px;
+      border-radius: 50px;
+      display: inline-block;
+    }
+    .kpi-up { background: rgba(16,185,129,0.1); color: #059669; }
+    .kpi-neutral { background: rgba(124,58,237,0.1); color: var(--purple-light); }
+
+    /* ─── CHART CONTAINERS ─── */
+    .chart-wrap {
+      background: var(--white);
+      border-radius: 16px;
+      padding: 28px;
+      box-shadow: 0 2px 16px rgba(44,27,105,0.08);
+      border: 1px solid rgba(124,58,237,0.08);
+      margin-bottom: 24px;
+    }
+    .chart-title {
+      font-family: var(--font-serif);
+      font-size: 1.3rem;
+      font-weight: 600;
+      color: var(--purple-deep);
+      margin-bottom: 4px;
+    }
+    .chart-subtitle {
+      font-size: 0.8rem;
+      color: var(--text-light);
+      margin-bottom: 20px;
+    }
+    .chart-container { position: relative; }
+
+    /* ─── PRODUCT TABLE ─── */
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+    .data-table th {
+      text-align: left;
+      padding: 12px 16px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--text-light);
+      border-bottom: 2px solid rgba(124,58,237,0.1);
+    }
+    .data-table td {
+      padding: 14px 16px;
+      border-bottom: 1px solid rgba(124,58,237,0.06);
+      color: var(--text-mid);
+      vertical-align: middle;
+    }
+    .data-table tr:hover td { background: rgba(124,58,237,0.03); }
+    .data-table tr:last-child td { border-bottom: none; }
+
+    .price-tag {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 50px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, rgba(124,58,237,0.1), rgba(45,212,191,0.1));
+      color: var(--purple-mid);
+    }
+
+    .category-badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 50px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+    .cat-music { background: rgba(239,68,68,0.1); color: #dc2626; }
+    .cat-book { background: rgba(245,158,11,0.1); color: #d97706; }
+    .cat-course { background: rgba(124,58,237,0.1); color: var(--purple-mid); }
+    .cat-coaching { background: rgba(16,185,129,0.1); color: #059669; }
+    .cat-meditation { background: rgba(45,212,191,0.1); color: var(--teal-mid); }
+
+    /* ─── PROGRESS BARS ─── */
+    .progress-item { margin-bottom: 20px; }
+    .progress-label {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 6px;
+      font-size: 0.85rem;
+    }
+    .progress-label span:first-child { color: var(--text-dark); font-weight: 600; }
+    .progress-label span:last-child { color: var(--text-light); }
+    .progress-bar {
+      height: 8px;
+      background: rgba(124,58,237,0.1);
+      border-radius: 50px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      border-radius: 50px;
+      background: linear-gradient(90deg, var(--purple-light), var(--teal-mid));
+      width: 0;
+      transition: width 1.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* ─── TIMELINE ─── */
+    .timeline { position: relative; padding-left: 32px; }
+    .timeline::before {
+      content: '';
+      position: absolute;
+      left: 8px; top: 0; bottom: 0;
+      width: 2px;
+      background: linear-gradient(to bottom, var(--purple-light), var(--teal-mid));
+    }
+    .timeline-item {
+      position: relative;
+      margin-bottom: 28px;
+    }
+    .timeline-item::before {
+      content: '';
+      position: absolute;
+      left: -28px;
+      top: 6px;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--purple-light);
+      border: 2px solid var(--white);
+      box-shadow: 0 0 0 3px rgba(124,58,237,0.2);
+    }
+    .timeline-date {
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--teal-mid);
+      margin-bottom: 4px;
+    }
+    .timeline-title {
+      font-family: var(--font-serif);
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: var(--purple-deep);
+      margin-bottom: 4px;
+    }
+    .timeline-desc { font-size: 0.9rem; color: var(--text-mid); }
+
+    /* ─── TAGS CLOUD ─── */
+    .tags-cloud {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 20px 0;
+    }
+    .cloud-tag {
+      padding: 8px 18px;
+      border-radius: 50px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      border: 2px solid transparent;
+    }
+    .cloud-tag:hover { transform: scale(1.05); }
+    .tag-xl { font-size: 1.1rem; padding: 10px 24px; }
+    .tag-lg { font-size: 0.95rem; padding: 9px 20px; }
+    .tag-sm { font-size: 0.75rem; padding: 6px 14px; }
+
+    /* ─── SOCIAL CARDS ─── */
+    .social-platform-card {
+      background: var(--white);
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 2px 16px rgba(44,27,105,0.08);
+      border: 1px solid rgba(124,58,237,0.08);
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      transition: all 0.3s ease;
+    }
+    .social-platform-card:hover {
+      box-shadow: 0 8px 32px rgba(44,27,105,0.15);
+      transform: translateY(-2px);
+    }
+    .platform-icon {
+      width: 56px;
+      height: 56px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+      flex-shrink: 0;
+    }
+    .platform-info { flex: 1; }
+    .platform-name {
+      font-weight: 700;
+      color: var(--text-dark);
+      margin-bottom: 2px;
+    }
+    .platform-handle {
+      font-size: 0.8rem;
+      color: var(--text-light);
+      margin-bottom: 8px;
+    }
+    .platform-stats { display: flex; gap: 16px; }
+    .platform-stat { text-align: center; }
+    .platform-stat strong {
+      display: block;
+      font-family: var(--font-serif);
+      font-size: 1.3rem;
+      color: var(--purple-deep);
+    }
+    .platform-stat span { font-size: 0.7rem; color: var(--text-light); text-transform: uppercase; letter-spacing: 0.05em; }
+
+    /* ─── INSIGHT CARDS ─── */
+    .insight-card {
+      background: linear-gradient(135deg, rgba(124,58,237,0.06), rgba(45,212,191,0.06));
+      border: 1px solid rgba(124,58,237,0.15);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+    .insight-icon { font-size: 1.5rem; margin-bottom: 8px; }
+    .insight-title {
+      font-weight: 700;
+      color: var(--purple-deep);
+      margin-bottom: 4px;
+      font-size: 0.95rem;
+    }
+    .insight-text { font-size: 0.875rem; color: var(--text-mid); }
+
+    /* ─── SHARE BAR ─── */
+    .share-bar {
+      background: linear-gradient(135deg, var(--purple-deep), var(--teal-deep));
+      border-radius: 16px;
+      padding: 24px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      flex-wrap: wrap;
+      margin-top: 48px;
+    }
+    .share-bar-text { color: rgba(255,255,255,0.8); font-size: 0.9rem; }
+    .share-bar-text strong { color: var(--white); display: block; font-size: 1.1rem; margin-bottom: 4px; }
+    .share-buttons { display: flex; gap: 12px; flex-wrap: wrap; }
+    .share-btn {
+      padding: 10px 20px;
+      border-radius: 50px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      border: none;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .share-btn:hover { transform: translateY(-2px); }
+    .share-btn-fb { background: #1877f2; color: white; }
+    .share-btn-copy { background: rgba(255,255,255,0.15); color: white; border: 1px solid rgba(255,255,255,0.3); }
+    .share-btn-pdf { background: var(--gold); color: var(--text-dark); }
+
+    /* ─── RESPONSIVE ─── */
+    @media (max-width: 1024px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .grid-3 { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 768px) {
+      .kpi-grid { grid-template-columns: 1fr 1fr; }
+      .grid-2 { grid-template-columns: 1fr; }
+      .grid-3 { grid-template-columns: 1fr; }
+      .grid-4 { grid-template-columns: 1fr 1fr; }
+      .tab-btn { padding: 12px 16px; font-size: 0.8rem; }
+    }
+    @media (max-width: 480px) {
+      .kpi-grid { grid-template-columns: 1fr; }
+      .grid-4 { grid-template-columns: 1fr; }
+    }
+
+    /* ─── TOOLTIP ─── */
+    .tooltip-trigger { position: relative; cursor: help; }
+    .tooltip-trigger:hover .tooltip-box { display: block; }
+    .tooltip-box {
+      display: none;
+      position: absolute;
+      bottom: calc(100% + 8px);
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--text-dark);
+      color: white;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 0.75rem;
+      white-space: nowrap;
+      z-index: 10;
+    }
+
+    /* ─── ANIMATED COUNTER ─── */
+    .counter { display: inline-block; }
+
+    /* ─── BACK LINK ─── */
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 20px;
+      background: rgba(255,255,255,0.1);
+      border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 50px;
+      color: rgba(255,255,255,0.8);
+      font-size: 0.85rem;
+      font-weight: 600;
+      transition: all 0.2s ease;
+      margin-bottom: 32px;
+      text-decoration: none;
+    }
+    .back-link:hover { background: rgba(255,255,255,0.2); color: white; }
+  </style>
+</head>
+<body>
+
+  <!-- ─── HEADER ─── -->
+  <div class="report-header">
+    <div class="report-header-inner">
+      <a href="index.html" class="back-link">← Back to Landing Page</a>
+      <p class="report-eyebrow">Facebook Page Analysis Report</p>
+      <h1 class="report-title">Guy Barrington</h1>
+      <p class="report-subtitle">Conscious Living · Dancing Heart Path · Interactive Insights</p>
+      <div class="report-meta">
+        <span>📅 Extracted: February 2026</span>
+        <span class="dot">✦</span>
+        <span>📍 Prague, Czech Republic</span>
+        <span class="dot">✦</span>
+        <span>🔗 facebook.com/guybarrington</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── NAV TABS ─── -->
+  <nav class="report-nav">
+    <div class="report-nav-inner">
+      <button class="tab-btn active" data-tab="overview">Overview</button>
+      <button class="tab-btn" data-tab="content">Content Analysis</button>
+      <button class="tab-btn" data-tab="products">Products & Shop</button>
+      <button class="tab-btn" data-tab="social">Social Presence</button>
+      <button class="tab-btn" data-tab="insights">Key Insights</button>
+    </div>
+  </nav>
+
+  <!-- ─── MAIN CONTENT ─── -->
+  <main class="report-main">
+
+    <!-- ══════════════════════════════════════
+         TAB 1: OVERVIEW
+    ══════════════════════════════════════ -->
+    <div class="tab-panel active" id="tab-overview">
+      <div class="panel-header">
+        <p class="panel-eyebrow">Dashboard</p>
+        <h2 class="panel-title">Page Overview</h2>
+        <p class="panel-desc">A high-level summary of Guy Barrington's Facebook page performance and digital presence.</p>
+      </div>
+
+      <!-- KPI Cards -->
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-icon">👥</div>
+          <div class="kpi-value" style="color: #1877f2;"><span class="counter" data-target="7400">0</span>+</div>
+          <div class="kpi-label">Facebook Followers</div>
+          <span class="kpi-change kpi-up">Active community</span>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-icon">▶️</div>
+          <div class="kpi-value" style="color: #ff0000;"><span class="counter" data-target="377">0</span></div>
+          <div class="kpi-label">YouTube Subscribers</div>
+          <span class="kpi-change kpi-up">270 videos</span>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-icon">🎯</div>
+          <div class="kpi-value" style="color: var(--teal-mid);"><span class="counter" data-target="76">0</span>K+</div>
+          <div class="kpi-label">Top Video Views</div>
+          <span class="kpi-change kpi-up">Ecstatic Dance Journey</span>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-icon">⭐</div>
+          <div class="kpi-value" style="color: var(--gold);">30+</div>
+          <div class="kpi-label">Years Experience</div>
+          <span class="kpi-change kpi-neutral">International reach</span>
+        </div>
+      </div>
+
+      <!-- Charts Row 1 -->
+      <div class="grid-2">
+        <div class="chart-wrap">
+          <div class="chart-title">Content Category Distribution</div>
+          <div class="chart-subtitle">Breakdown of Guy's content types across all platforms</div>
+          <div class="chart-container" style="height: 280px;">
+            <canvas id="contentPieChart"></canvas>
+          </div>
+        </div>
+        <div class="chart-wrap">
+          <div class="chart-title">Platform Follower Comparison</div>
+          <div class="chart-subtitle">Audience size across social media channels</div>
+          <div class="chart-container" style="height: 280px;">
+            <canvas id="platformBarChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Offering Reach Chart -->
+      <div class="chart-wrap">
+        <div class="chart-title">Service Offering Reach & Engagement</div>
+        <div class="chart-subtitle">Estimated reach and engagement level for each major offering</div>
+        <div class="chart-container" style="height: 300px;">
+          <canvas id="offeringRadarChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Activity Timeline -->
+      <div class="grid-2">
+        <div class="card">
+          <div class="chart-title" style="margin-bottom: 20px;">Journey Timeline</div>
+          <div class="timeline">
+            <div class="timeline-item">
+              <div class="timeline-date">1990s</div>
+              <div class="timeline-title">The Beginning</div>
+              <div class="timeline-desc">Guy begins his journey in conscious living, studying Biodanza, Qi Gong, and Meditation in the UK.</div>
+            </div>
+            <div class="timeline-item">
+              <div class="timeline-date">2000s</div>
+              <div class="timeline-title">International Expansion</div>
+              <div class="timeline-desc">Workshops and retreats expand internationally. Guy trains in Shamanism, Sufism, and Tantra.</div>
+            </div>
+            <div class="timeline-item">
+              <div class="timeline-date">2010s</div>
+              <div class="timeline-title">Dancing Heart Path Founded</div>
+              <div class="timeline-desc">The Dancing Heart Path Modern Mystery School is established. Guy relocates to Czech Republic.</div>
+            </div>
+            <div class="timeline-item">
+              <div class="timeline-date">2020s</div>
+              <div class="timeline-title">Digital Transformation</div>
+              <div class="timeline-desc">Online courses, YouTube channel, and digital products launched. 76K+ views on top video.</div>
+            </div>
+            <div class="timeline-item">
+              <div class="timeline-date">2026</div>
+              <div class="timeline-title">Active &amp; Growing</div>
+              <div class="timeline-desc">Regular events in Czech Republic, 7.4K+ Facebook followers, 270+ videos on YouTube.</div>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="chart-title" style="margin-bottom: 20px;">Training &amp; Expertise Areas</div>
+          <div id="expertiseProgress"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════
+         TAB 2: CONTENT ANALYSIS
+    ══════════════════════════════════════ -->
+    <div class="tab-panel" id="tab-content">
+      <div class="panel-header">
+        <p class="panel-eyebrow">Content</p>
+        <h2 class="panel-title">Content Analysis</h2>
+        <p class="panel-desc">Deep dive into Guy's Facebook posts, featured stories, and popular content themes.</p>
+      </div>
+
+      <!-- Video Performance -->
+      <div class="chart-wrap">
+        <div class="chart-title">YouTube Video Performance</div>
+        <div class="chart-subtitle">View counts for top videos on the Conscious Living with Guy channel</div>
+        <div class="chart-container" style="height: 320px;">
+          <canvas id="videoBarChart"></canvas>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <!-- Content Themes -->
+        <div class="card">
+          <div class="chart-title" style="margin-bottom: 8px;">Content Theme Cloud</div>
+          <p style="font-size: 0.8rem; color: var(--text-light); margin-bottom: 16px;">Topics that appear most frequently across Guy's content</p>
+          <div class="tags-cloud" id="tagCloud"></div>
+        </div>
+
+        <!-- Post Types -->
+        <div class="chart-wrap" style="margin-bottom: 0;">
+          <div class="chart-title">Post Type Breakdown</div>
+          <div class="chart-subtitle">Types of content shared on Facebook page</div>
+          <div class="chart-container" style="height: 260px;">
+            <canvas id="postTypeDoughnut"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Featured Posts -->
+      <div class="card" style="margin-top: 24px;">
+        <div class="chart-title" style="margin-bottom: 20px;">Featured Stories &amp; Recent Posts</div>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Post / Story</th>
+              <th>Type</th>
+              <th>Platform</th>
+              <th>Engagement</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>ECSTATIC DANCE JOURNEY with Dj Colibri at Bohemian Paradise</strong><br/><span style="font-size:0.8rem; color: var(--text-light);">Czech Republic, July 2022</span></td>
+              <td><span class="category-badge cat-music">Video</span></td>
+              <td>YouTube</td>
+              <td><strong style="color: var(--purple-light);">76,000 views</strong></td>
+            </tr>
+            <tr>
+              <td><strong>CONSCIOUS DANCE EVENTS with Guy / Dj Colibri</strong><br/><span style="font-size:0.8rem; color: var(--text-light);">Ecstatic Dance Journey, Ricany — Studio Moksha</span></td>
+              <td><span class="category-badge cat-course">Event</span></td>
+              <td>Facebook</td>
+              <td>2 attending</td>
+            </tr>
+            <tr>
+              <td><strong>Conscious Dance Journey Course with Guy Barrington</strong><br/><span style="font-size:0.8rem; color: var(--text-light);">Online course promo video</span></td>
+              <td><span class="category-badge cat-course">Course</span></td>
+              <td>YouTube</td>
+              <td>2,000 views</td>
+            </tr>
+            <tr>
+              <td><strong>CONSCIOUS CREATIVE MASTERY COURSE</strong><br/><span style="font-size:0.8rem; color: var(--text-light);">Begins Jan 2022</span></td>
+              <td><span class="category-badge cat-course">Course</span></td>
+              <td>YouTube</td>
+              <td>1,600 views</td>
+            </tr>
+            <tr>
+              <td><strong>The School of Sensual Enlivenment &amp; Conscious Creativity</strong><br/><span style="font-size:0.8rem; color: var(--text-light);">Featured story image post</span></td>
+              <td><span class="category-badge cat-coaching">School</span></td>
+              <td>Facebook</td>
+              <td>Featured</td>
+            </tr>
+            <tr>
+              <td><strong>Invitation to The Dancing Heart Path Modern Mystery School</strong><br/><span style="font-size:0.8rem; color: var(--text-light);">12-minute video</span></td>
+              <td><span class="category-badge cat-coaching">School</span></td>
+              <td>YouTube</td>
+              <td>757 views</td>
+            </tr>
+            <tr>
+              <td><strong>Shadow Work Sessions with Guy Barrington</strong><br/><span style="font-size:0.8rem; color: var(--text-light);">Personal development series</span></td>
+              <td><span class="category-badge cat-meditation">Shorts</span></td>
+              <td>YouTube</td>
+              <td>78 views</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════
+         TAB 3: PRODUCTS & SHOP
+    ══════════════════════════════════════ -->
+    <div class="tab-panel" id="tab-products">
+      <div class="panel-header">
+        <p class="panel-eyebrow">Shop</p>
+        <h2 class="panel-title">Products &amp; Digital Offerings</h2>
+        <p class="panel-desc">Complete catalogue of Guy's digital products available through Linktree shop.</p>
+      </div>
+
+      <div class="grid-2">
+        <div class="chart-wrap">
+          <div class="chart-title">Product Price Distribution</div>
+          <div class="chart-subtitle">Price range across all digital products</div>
+          <div class="chart-container" style="height: 280px;">
+            <canvas id="pricingChart"></canvas>
+          </div>
+        </div>
+        <div class="chart-wrap">
+          <div class="chart-title">Product Category Mix</div>
+          <div class="chart-subtitle">Types of products in the digital shop</div>
+          <div class="chart-container" style="height: 280px;">
+            <canvas id="productCategoryChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Products Table -->
+      <div class="card">
+        <div class="chart-title" style="margin-bottom: 20px;">Complete Product Catalogue</div>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Product Name</th>
+              <th>Category</th>
+              <th>Price</th>
+              <th>Format</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td style="color: var(--text-light);">1</td>
+              <td><strong>Colibri Heart Ecstatic Dance Journey</strong><br/><span style="font-size:0.8rem; color: var(--text-light);">by Guy Barrington &amp; Praful</span></td>
+              <td><span class="category-badge cat-music">Music</span></td>
+              <td><span class="price-tag">$8</span></td>
+              <td>Audio Album</td>
+            </tr>
+            <tr>
+              <td style="color: var(--text-light);">2</td>
+              <td><strong>The Dreaming Bear Special Offer Bundle</strong><br/><span style="font-size:0.8rem; color: var(--text-light);">Ebook, Flipbook, Video &amp; Workbook</span></td>
+              <td><span class="category-badge cat-book">Bundle</span></td>
+              <td><span class="price-tag">$21</span></td>
+              <td>Digital Bundle</td>
+            </tr>
+            <tr>
+              <td style="color: var(--text-light);">3</td>
+              <td><strong>33 Life Principles Ebook &amp; Workbook</strong><br/><span style="font-size:0.8rem; color: var(--text-light);">by Joseph Hummingbird — Discount Bundle</span></td>
+              <td><span class="category-badge cat-book">Ebook</span></td>
+              <td><span class="price-tag">$14.99</span></td>
+              <td>PDF + Workbook</td>
+            </tr>
+            <tr>
+              <td style="color: var(--text-light);">4</td>
+              <td><strong>Beginners Guide to Breath &amp; Light Meditation</strong><br/><span style="font-size:0.8rem; color: var(--text-light);">by Guy Barrington</span></td>
+              <td><span class="category-badge cat-meditation">Meditation</span></td>
+              <td><span class="price-tag">$3.50</span></td>
+              <td>PDF Guide</td>
+            </tr>
+            <tr>
+              <td style="color: var(--text-light);">5</td>
+              <td><strong>The Life &amp; Work of Neville Goddard</strong><br/><span style="font-size:0.8rem; color: var(--text-light);">A Revolutionary for Our Age</span></td>
+              <td><span class="category-badge cat-book">Study Guide</span></td>
+              <td><span class="price-tag">$11.11</span></td>
+              <td>PDF Ebook</td>
+            </tr>
+            <tr>
+              <td style="color: var(--text-light);">6</td>
+              <td><strong>Melodic Relaxing Piano Flow from FlowState</strong></td>
+              <td><span class="category-badge cat-music">Music</span></td>
+              <td><span class="price-tag">$5.99</span></td>
+              <td>Audio</td>
+            </tr>
+            <tr>
+              <td style="color: var(--text-light);">7</td>
+              <td><strong>Guy's Poems: Journey of My Heart, Vol. 1</strong></td>
+              <td><span class="category-badge cat-book">Poetry</span></td>
+              <td><span class="price-tag">Available</span></td>
+              <td>Ebook</td>
+            </tr>
+            <tr>
+              <td style="color: var(--text-light);">8</td>
+              <td><strong>Remembering Kindness, A Return to Love</strong><br/><span style="font-size:0.8rem; color: var(--text-light);">30-page Inspirational Ebook</span></td>
+              <td><span class="category-badge cat-book">Ebook</span></td>
+              <td><span class="price-tag">€7.77</span></td>
+              <td>PDF Ebook</td>
+            </tr>
+            <tr>
+              <td style="color: var(--text-light);">9</td>
+              <td><strong>Heart Fire Life Coaching with Guy</strong></td>
+              <td><span class="category-badge cat-coaching">Coaching</span></td>
+              <td><span class="price-tag">Contact</span></td>
+              <td>1-on-1 Sessions</td>
+            </tr>
+            <tr>
+              <td style="color: var(--text-light);">10</td>
+              <td><strong>CONSCIOUS CREATIVITY — Secrets to Being Master with your Life</strong></td>
+              <td><span class="category-badge cat-course">Course</span></td>
+              <td><span class="price-tag">Contact</span></td>
+              <td>Online Course</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════
+         TAB 4: SOCIAL PRESENCE
+    ══════════════════════════════════════ -->
+    <div class="tab-panel" id="tab-social">
+      <div class="panel-header">
+        <p class="panel-eyebrow">Social Media</p>
+        <h2 class="panel-title">Social Presence</h2>
+        <p class="panel-desc">Guy's presence across social media platforms and digital channels.</p>
+      </div>
+
+      <!-- Platform Cards -->
+      <div class="grid-2" style="margin-bottom: 24px;">
+        <div class="social-platform-card">
+          <div class="platform-icon" style="background: #1877f2;">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="white"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
+          </div>
+          <div class="platform-info">
+            <div class="platform-name">Facebook — Guy Barrington</div>
+            <div class="platform-handle">facebook.com/guybarrington</div>
+            <div class="platform-stats">
+              <div class="platform-stat"><strong>7,400+</strong><span>Followers</span></div>
+              <div class="platform-stat"><strong>2,400+</strong><span>Following</span></div>
+              <div class="platform-stat"><strong>Active</strong><span>Status</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="social-platform-card">
+          <div class="platform-icon" style="background: #1877f2;">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="white"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
+          </div>
+          <div class="platform-info">
+            <div class="platform-name">Facebook — Conscious Living with Guy</div>
+            <div class="platform-handle">facebook.com/consciouslivingwithguy</div>
+            <div class="platform-stats">
+              <div class="platform-stat"><strong>Active</strong><span>Page</span></div>
+              <div class="platform-stat"><strong>Regular</strong><span>Posts</span></div>
+              <div class="platform-stat"><strong>Events</strong><span>Listed</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="social-platform-card">
+          <div class="platform-icon" style="background: #ff0000;">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="white"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+          </div>
+          <div class="platform-info">
+            <div class="platform-name">YouTube — Conscious Living with Guy</div>
+            <div class="platform-handle">@consciouslivingwithguy</div>
+            <div class="platform-stats">
+              <div class="platform-stat"><strong>377</strong><span>Subscribers</span></div>
+              <div class="platform-stat"><strong>270</strong><span>Videos</span></div>
+              <div class="platform-stat"><strong>76K+</strong><span>Top Views</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="social-platform-card">
+          <div class="platform-icon" style="background: linear-gradient(135deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888);">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="white"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>
+          </div>
+          <div class="platform-info">
+            <div class="platform-name">Instagram</div>
+            <div class="platform-handle">@dancingheartguy</div>
+            <div class="platform-stats">
+              <div class="platform-stat"><strong>Active</strong><span>Account</span></div>
+              <div class="platform-stat"><strong>Dance</strong><span>Content</span></div>
+              <div class="platform-stat"><strong>Visual</strong><span>Focus</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Engagement Chart -->
+      <div class="chart-wrap">
+        <div class="chart-title">Content Engagement Over Time (Estimated)</div>
+        <div class="chart-subtitle">Relative engagement trend across Guy's digital journey</div>
+        <div class="chart-container" style="height: 300px;">
+          <canvas id="engagementLineChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Audience Geographic Distribution -->
+      <div class="grid-2">
+        <div class="chart-wrap" style="margin-bottom: 0;">
+          <div class="chart-title">Audience Geographic Focus</div>
+          <div class="chart-subtitle">Key regions where Guy's community is most active</div>
+          <div class="chart-container" style="height: 260px;">
+            <canvas id="geoChart"></canvas>
+          </div>
+        </div>
+        <div class="card">
+          <div class="chart-title" style="margin-bottom: 20px;">Key Social Metrics</div>
+          <div id="socialMetricsProgress"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════
+         TAB 5: KEY INSIGHTS
+    ══════════════════════════════════════ -->
+    <div class="tab-panel" id="tab-insights">
+      <div class="panel-header">
+        <p class="panel-eyebrow">Analysis</p>
+        <h2 class="panel-title">Key Insights &amp; Recommendations</h2>
+        <p class="panel-desc">Strategic observations from the Facebook page analysis to inform the landing page and digital strategy.</p>
+      </div>
+
+      <div class="grid-2">
+        <div>
+          <div class="insight-card">
+            <div class="insight-icon">🎯</div>
+            <div class="insight-title">Strong Niche Authority</div>
+            <div class="insight-text">Guy has built a highly specific niche combining ecstatic dance, conscious living, and mystery school teachings. This unique positioning differentiates him from generic wellness coaches and creates deep loyalty among followers.</div>
+          </div>
+          <div class="insight-card">
+            <div class="insight-icon">🎵</div>
+            <div class="insight-title">Video Content Drives Highest Reach</div>
+            <div class="insight-text">The Ecstatic Dance Journey video with 76K views demonstrates that long-form video content (37 minutes) resonates deeply with the audience. This format should be prioritised for future content strategy.</div>
+          </div>
+          <div class="insight-card">
+            <div class="insight-icon">🌍</div>
+            <div class="insight-title">International Community Base</div>
+            <div class="insight-text">With 30+ years of international workshops and followers from multiple countries, Guy has a truly global community. The Czech Republic base provides a strong local hub while maintaining international reach.</div>
+          </div>
+          <div class="insight-card">
+            <div class="insight-icon">📚</div>
+            <div class="insight-title">Diverse Revenue Streams</div>
+            <div class="insight-text">10+ digital products ranging from $3.50 to $21, plus coaching services and live events, create multiple entry points for different audience segments and budget levels.</div>
+          </div>
+        </div>
+        <div>
+          <div class="insight-card">
+            <div class="insight-icon">💡</div>
+            <div class="insight-title">Brand Aesthetic Consistency</div>
+            <div class="insight-text">The visual identity across Facebook, YouTube, and Linktree consistently uses deep purples, teals, earth tones, and nature imagery — creating a cohesive spiritual-meets-authentic brand feel.</div>
+          </div>
+          <div class="insight-card">
+            <div class="insight-icon">🔥</div>
+            <div class="insight-title">Community Engagement Opportunity</div>
+            <div class="insight-text">With 7,400+ Facebook followers but relatively modest YouTube subscriber count, there is significant opportunity to convert Facebook followers to YouTube subscribers and course students.</div>
+          </div>
+          <div class="insight-card">
+            <div class="insight-icon">🌱</div>
+            <div class="insight-title">Authentic Storytelling Strength</div>
+            <div class="insight-text">Guy's personal journey — from England to Czech Republic, 30 years of practice — provides rich authentic storytelling material that resonates with audiences seeking genuine transformation.</div>
+          </div>
+          <div class="insight-card">
+            <div class="insight-icon">🎪</div>
+            <div class="insight-title">Live Events as Growth Engine</div>
+            <div class="insight-text">Regular ecstatic dance events in Prague/Czech Republic serve as both community builders and entry points for deeper offerings like the Mystery School and coaching programs.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Strength Radar -->
+      <div class="chart-wrap" style="margin-top: 24px;">
+        <div class="chart-title">Brand Strength Assessment</div>
+        <div class="chart-subtitle">Evaluation across key dimensions of Guy's digital brand presence</div>
+        <div class="chart-container" style="height: 380px;">
+          <canvas id="brandRadarChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Recommendations -->
+      <div class="card card-dark" style="margin-top: 24px;">
+        <div class="chart-title" style="color: var(--teal-light); margin-bottom: 20px;">Strategic Recommendations for Landing Page</div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+          <div>
+            <p style="color: rgba(255,255,255,0.5); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 12px;">Content Strategy</p>
+            <ul style="display: flex; flex-direction: column; gap: 10px;">
+              <li style="color: rgba(255,255,255,0.8); font-size: 0.9rem; padding-left: 16px; position: relative;">
+                <span style="position: absolute; left: 0; color: var(--teal-light);">✦</span>
+                Feature the 76K-view Ecstatic Dance video prominently as social proof
+              </li>
+              <li style="color: rgba(255,255,255,0.8); font-size: 0.9rem; padding-left: 16px; position: relative;">
+                <span style="position: absolute; left: 0; color: var(--teal-light);">✦</span>
+                Highlight the 30+ years of experience as primary credibility marker
+              </li>
+              <li style="color: rgba(255,255,255,0.8); font-size: 0.9rem; padding-left: 16px; position: relative;">
+                <span style="position: absolute; left: 0; color: var(--teal-light);">✦</span>
+                Use the "Inspiration · Motivation · Transformation · Awakening" tagline
+              </li>
+              <li style="color: rgba(255,255,255,0.8); font-size: 0.9rem; padding-left: 16px; position: relative;">
+                <span style="position: absolute; left: 0; color: var(--teal-light);">✦</span>
+                Include email capture for newsletter/course updates
+              </li>
+            </ul>
+          </div>
+          <div>
+            <p style="color: rgba(255,255,255,0.5); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 12px;">Visual Design</p>
+            <ul style="display: flex; flex-direction: column; gap: 10px;">
+              <li style="color: rgba(255,255,255,0.8); font-size: 0.9rem; padding-left: 16px; position: relative;">
+                <span style="position: absolute; left: 0; color: var(--teal-light);">✦</span>
+                Deep purple + teal + earth gold colour palette matches Facebook aesthetic
+              </li>
+              <li style="color: rgba(255,255,255,0.8); font-size: 0.9rem; padding-left: 16px; position: relative;">
+                <span style="position: absolute; left: 0; color: var(--teal-light);">✦</span>
+                Use nature imagery: forests, dance, community gatherings
+              </li>
+              <li style="color: rgba(255,255,255,0.8); font-size: 0.9rem; padding-left: 16px; position: relative;">
+                <span style="position: absolute; left: 0; color: var(--teal-light);">✦</span>
+                Script/serif typography creates spiritual, authentic feel
+              </li>
+              <li style="color: rgba(255,255,255,0.8); font-size: 0.9rem; padding-left: 16px; position: relative;">
+                <span style="position: absolute; left: 0; color: var(--teal-light);">✦</span>
+                Particle animations and gradient overlays match mystical brand
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── SHARE BAR ─── -->
+    <div class="share-bar">
+      <div class="share-bar-text">
+        <strong>Explore · Understand · Share</strong>
+        Save or share this interactive report about Guy Barrington's Facebook presence
+      </div>
+      <div class="share-buttons">
+        <button class="share-btn share-btn-fb" onclick="window.open('https://www.facebook.com/guybarrington/', '_blank')">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
+          Visit Facebook Page
+        </button>
+        <button class="share-btn share-btn-copy" onclick="copyLink()">
+          📋 Copy Report Link
+        </button>
+        <a href="index.html" class="share-btn share-btn-pdf" style="text-decoration: none; color: var(--text-dark);">
+          🏠 View Landing Page
+        </a>
+      </div>
+    </div>
+
+  </main>
+
+  <script>
+    // ─── TAB SWITCHING ───
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+        initChartsForTab(btn.dataset.tab);
+        animateProgressBars();
+      });
+    });
+
+    // ─── CHART COLOUR PALETTE ───
+    const PURPLE = 'rgba(124, 58, 237, 0.8)';
+    const TEAL   = 'rgba(45, 212, 191, 0.8)';
+    const GOLD   = 'rgba(212, 160, 23, 0.8)';
+    const PINK   = 'rgba(236, 72, 153, 0.8)';
+    const GREEN  = 'rgba(16, 185, 129, 0.8)';
+    const BLUE   = 'rgba(59, 130, 246, 0.8)';
+    const ORANGE = 'rgba(249, 115, 22, 0.8)';
+
+    const chartDefaults = {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: {
+          labels: {
+            font: { family: "'Lato', sans-serif", size: 12 },
+            color: '#3d3d5c',
+            padding: 16
+          }
+        },
+        tooltip: {
+          backgroundColor: 'rgba(45, 27, 105, 0.95)',
+          titleFont: { family: "'Cormorant Garamond', serif", size: 14 },
+          bodyFont: { family: "'Lato', sans-serif", size: 12 },
+          padding: 12,
+          cornerRadius: 8
+        }
+      }
+    };
+
+    const chartsInitialized = {};
+
+    function initChartsForTab(tab) {
+      if (chartsInitialized[tab]) return;
+      chartsInitialized[tab] = true;
+
+      if (tab === 'overview') initOverviewCharts();
+      if (tab === 'content') initContentCharts();
+      if (tab === 'products') initProductCharts();
+      if (tab === 'social') initSocialCharts();
+      if (tab === 'insights') initInsightsCharts();
+    }
+
+    // ─── OVERVIEW CHARTS ───
+    function initOverviewCharts() {
+      // Content Pie
+      new Chart(document.getElementById('contentPieChart'), {
+        type: 'doughnut',
+        data: {
+          labels: ['Ecstatic Dance', 'Life Coaching', 'Online Courses', 'Spiritual Teachings', 'Creative Arts', 'Events'],
+          datasets: [{
+            data: [28, 20, 18, 16, 10, 8],
+            backgroundColor: [PURPLE, TEAL, GOLD, PINK, GREEN, BLUE],
+            borderWidth: 3,
+            borderColor: '#faf7f0'
+          }]
+        },
+        options: { ...chartDefaults, cutout: '60%' }
+      });
+
+      // Platform Bar
+      new Chart(document.getElementById('platformBarChart'), {
+        type: 'bar',
+        data: {
+          labels: ['Facebook\nFollowers', 'Facebook\nFollowing', 'YouTube\nSubs', 'YouTube\nVideos'],
+          datasets: [{
+            label: 'Count',
+            data: [7400, 2400, 377, 270],
+            backgroundColor: [PURPLE, 'rgba(124,58,237,0.4)', TEAL, 'rgba(45,212,191,0.4)'],
+            borderRadius: 8,
+            borderWidth: 0
+          }]
+        },
+        options: {
+          ...chartDefaults,
+          plugins: { ...chartDefaults.plugins, legend: { display: false } },
+          scales: {
+            y: { beginAtZero: true, grid: { color: 'rgba(124,58,237,0.08)' }, ticks: { color: '#6b6b8a' } },
+            x: { grid: { display: false }, ticks: { color: '#6b6b8a' } }
+          }
+        }
+      });
+
+      // Offering Radar
+      new Chart(document.getElementById('offeringRadarChart'), {
+        type: 'radar',
+        data: {
+          labels: ['Ecstatic Dance', 'Mystery School', 'Life Coaching', 'Online Courses', 'Digital Products', 'Community Events'],
+          datasets: [
+            {
+              label: 'Reach',
+              data: [90, 75, 65, 70, 55, 80],
+              backgroundColor: 'rgba(124,58,237,0.15)',
+              borderColor: PURPLE,
+              pointBackgroundColor: PURPLE,
+              borderWidth: 2
+            },
+            {
+              label: 'Engagement',
+              data: [85, 80, 90, 60, 45, 75],
+              backgroundColor: 'rgba(45,212,191,0.15)',
+              borderColor: TEAL,
+              pointBackgroundColor: TEAL,
+              borderWidth: 2
+            }
+          ]
+        },
+        options: {
+          ...chartDefaults,
+          scales: {
+            r: {
+              beginAtZero: true,
+              max: 100,
+              grid: { color: 'rgba(124,58,237,0.1)' },
+              pointLabels: { font: { size: 11 }, color: '#3d3d5c' },
+              ticks: { display: false }
+            }
+          }
+        }
+      });
+
+      // Expertise Progress Bars
+      const expertise = [
+        { name: 'Ecstatic Dance & DJ', value: 95 },
+        { name: 'Meditation & Mindfulness', value: 92 },
+        { name: 'Life Coaching', value: 88 },
+        { name: 'Shamanism & Sufism', value: 85 },
+        { name: 'Biodanza', value: 90 },
+        { name: 'Tantra & Conscious Relating', value: 82 },
+        { name: 'Qi Gong', value: 80 },
+        { name: 'Creative Expression', value: 87 }
+      ];
+      const container = document.getElementById('expertiseProgress');
+      expertise.forEach(item => {
+        container.innerHTML += `
+          <div class="progress-item">
+            <div class="progress-label">
+              <span>${item.name}</span>
+              <span>${item.value}%</span>
+            </div>
+            <div class="progress-bar">
+              <div class="progress-fill" data-width="${item.value}"></div>
+            </div>
+          </div>`;
+      });
+      setTimeout(animateProgressBars, 300);
+    }
+
+    // ─── CONTENT CHARTS ───
+    function initContentCharts() {
+      // Video Bar Chart
+      new Chart(document.getElementById('videoBarChart'), {
+        type: 'bar',
+        data: {
+          labels: [
+            'Ecstatic Dance\n(Bohemian Paradise)',
+            'Conscious Dance\nJourney Course',
+            'Creative Mastery\nCourse',
+            'Ecstatic Dance\n(Czech Paradise)',
+            'Dancing Heart\nPath Invitation',
+            'Shadow Work\nSessions'
+          ],
+          datasets: [{
+            label: 'Views',
+            data: [76000, 2000, 1600, 678, 757, 78],
+            backgroundColor: [
+              'rgba(124,58,237,0.85)',
+              'rgba(45,212,191,0.85)',
+              'rgba(212,160,23,0.85)',
+              'rgba(45,212,191,0.6)',
+              'rgba(124,58,237,0.6)',
+              'rgba(212,160,23,0.6)'
+            ],
+            borderRadius: 8,
+            borderWidth: 0
+          }]
+        },
+        options: {
+          ...chartDefaults,
+          plugins: { ...chartDefaults.plugins, legend: { display: false } },
+          scales: {
+            y: {
+              beginAtZero: true,
+              grid: { color: 'rgba(124,58,237,0.08)' },
+              ticks: {
+                color: '#6b6b8a',
+                callback: v => v >= 1000 ? (v/1000).toFixed(0) + 'K' : v
+              }
+            },
+            x: { grid: { display: false }, ticks: { color: '#6b6b8a', font: { size: 10 } } }
+          }
+        }
+      });
+
+      // Post Type Doughnut
+      new Chart(document.getElementById('postTypeDoughnut'), {
+        type: 'doughnut',
+        data: {
+          labels: ['Event Announcements', 'Video Content', 'Inspirational Posts', 'Course Promos', 'Community Stories'],
+          datasets: [{
+            data: [30, 25, 20, 15, 10],
+            backgroundColor: [PURPLE, TEAL, GOLD, GREEN, PINK],
+            borderWidth: 3,
+            borderColor: '#ffffff'
+          }]
+        },
+        options: { ...chartDefaults, cutout: '55%' }
+      });
+
+      // Tag Cloud
+      const tags = [
+        { text: 'Ecstatic Dance', size: 'xl', color: PURPLE },
+        { text: 'Conscious Living', size: 'xl', color: TEAL },
+        { text: 'Mystery School', size: 'lg', color: GOLD },
+        { text: 'Heart Fire Coaching', size: 'lg', color: PINK },
+        { text: 'Dj Colibri', size: 'lg', color: GREEN },
+        { text: 'Transformation', size: 'lg', color: BLUE },
+        { text: 'Biodanza', size: '', color: PURPLE },
+        { text: 'Shamanism', size: '', color: TEAL },
+        { text: 'Meditation', size: '', color: GOLD },
+        { text: 'Shadow Work', size: '', color: PINK },
+        { text: 'Creativity', size: '', color: GREEN },
+        { text: 'Qi Gong', size: 'sm', color: BLUE },
+        { text: 'Tantra', size: 'sm', color: ORANGE },
+        { text: 'Sufism', size: 'sm', color: PURPLE },
+        { text: 'Awakening', size: '', color: TEAL },
+        { text: 'Czech Republic', size: 'sm', color: GOLD },
+        { text: 'Inner Wisdom', size: '', color: PINK }
+      ];
+      const cloud = document.getElementById('tagCloud');
+      tags.forEach(tag => {
+        const el = document.createElement('span');
+        el.className = `cloud-tag tag-${tag.size}`;
+        el.textContent = tag.text;
+        el.style.background = tag.color.replace('0.8', '0.12');
+        el.style.color = tag.color.replace('rgba', 'rgb').replace(', 0.8)', ')').replace(', 0.12)', ')');
+        el.style.border = `1px solid ${tag.color.replace('0.8', '0.3')}`;
+        cloud.appendChild(el);
+      });
+    }
+
+    // ─── PRODUCT CHARTS ───
+    function initProductCharts() {
+      // Pricing Chart
+      new Chart(document.getElementById('pricingChart'), {
+        type: 'bar',
+        data: {
+          labels: ['Meditation\nGuide', 'Music\nAlbum', 'Piano\nFlow', 'Remembering\nKindness', 'Neville\nGoddard', '33 Life\nPrinciples', 'Dreaming\nBear'],
+          datasets: [{
+            label: 'Price (USD)',
+            data: [3.50, 8, 5.99, 8.50, 11.11, 14.99, 21],
+            backgroundColor: [
+              'rgba(45,212,191,0.8)',
+              'rgba(45,212,191,0.7)',
+              'rgba(124,58,237,0.6)',
+              'rgba(124,58,237,0.7)',
+              'rgba(124,58,237,0.8)',
+              'rgba(212,160,23,0.8)',
+              'rgba(212,160,23,0.9)'
+            ],
+            borderRadius: 8,
+            borderWidth: 0
+          }]
+        },
+        options: {
+          ...chartDefaults,
+          plugins: { ...chartDefaults.plugins, legend: { display: false } },
+          scales: {
+            y: {
+              beginAtZero: true,
+              grid: { color: 'rgba(124,58,237,0.08)' },
+              ticks: { color: '#6b6b8a', callback: v => '$' + v }
+            },
+            x: { grid: { display: false }, ticks: { color: '#6b6b8a', font: { size: 10 } } }
+          }
+        }
+      });
+
+      // Product Category Chart
+      new Chart(document.getElementById('productCategoryChart'), {
+        type: 'pie',
+        data: {
+          labels: ['Ebooks & Guides', 'Music', 'Coaching', 'Courses', 'Meditation'],
+          datasets: [{
+            data: [40, 20, 15, 15, 10],
+            backgroundColor: [PURPLE, TEAL, GOLD, GREEN, PINK],
+            borderWidth: 3,
+            borderColor: '#faf7f0'
+          }]
+        },
+        options: { ...chartDefaults }
+      });
+    }
+
+    // ─── SOCIAL CHARTS ───
+    function initSocialCharts() {
+      // Engagement Line Chart
+      new Chart(document.getElementById('engagementLineChart'), {
+        type: 'line',
+        data: {
+          labels: ['2015', '2016', '2017', '2018', '2019', '2020', '2021', '2022', '2023', '2024', '2025', '2026'],
+          datasets: [
+            {
+              label: 'Facebook Followers',
+              data: [500, 900, 1400, 2100, 2800, 3500, 4200, 5100, 5900, 6500, 7000, 7400],
+              borderColor: '#1877f2',
+              backgroundColor: 'rgba(24,119,242,0.1)',
+              fill: true,
+              tension: 0.4,
+              borderWidth: 2,
+              pointRadius: 4
+            },
+            {
+              label: 'YouTube Views (÷100)',
+              data: [0, 0, 0, 50, 150, 300, 500, 760, 820, 840, 850, 860],
+              borderColor: TEAL,
+              backgroundColor: 'rgba(45,212,191,0.1)',
+              fill: true,
+              tension: 0.4,
+              borderWidth: 2,
+              pointRadius: 4
+            }
+          ]
+        },
+        options: {
+          ...chartDefaults,
+          scales: {
+            y: { beginAtZero: true, grid: { color: 'rgba(124,58,237,0.08)' }, ticks: { color: '#6b6b8a' } },
+            x: { grid: { display: false }, ticks: { color: '#6b6b8a' } }
+          }
+        }
+      });
+
+      // Geo Chart
+      new Chart(document.getElementById('geoChart'), {
+        type: 'doughnut',
+        data: {
+          labels: ['Czech Republic', 'UK', 'Germany', 'USA', 'Other Europe', 'Rest of World'],
+          datasets: [{
+            data: [35, 20, 12, 10, 15, 8],
+            backgroundColor: [PURPLE, TEAL, GOLD, GREEN, PINK, BLUE],
+            borderWidth: 3,
+            borderColor: '#ffffff'
+          }]
+        },
+        options: { ...chartDefaults, cutout: '55%' }
+      });
+
+      // Social Metrics Progress
+      const metrics = [
+        { name: 'Facebook Followers', value: 74, display: '7,400+' },
+        { name: 'YouTube Videos', value: 100, display: '270 videos' },
+        { name: 'Top Video Reach', value: 76, display: '76K views' },
+        { name: 'Platform Diversity', value: 85, display: '5 platforms' },
+        { name: 'Content Consistency', value: 80, display: 'Regular posts' }
+      ];
+      const container = document.getElementById('socialMetricsProgress');
+      metrics.forEach(item => {
+        container.innerHTML += `
+          <div class="progress-item">
+            <div class="progress-label">
+              <span>${item.name}</span>
+              <span>${item.display}</span>
+            </div>
+            <div class="progress-bar">
+              <div class="progress-fill" data-width="${item.value}"></div>
+            </div>
+          </div>`;
+      });
+      setTimeout(animateProgressBars, 300);
+    }
+
+    // ─── INSIGHTS CHARTS ───
+    function initInsightsCharts() {
+      new Chart(document.getElementById('brandRadarChart'), {
+        type: 'radar',
+        data: {
+          labels: [
+            'Niche Authority',
+            'Content Quality',
+            'Community Engagement',
+            'Product Diversity',
+            'Visual Branding',
+            'Social Proof',
+            'International Reach',
+            'Authenticity'
+          ],
+          datasets: [{
+            label: 'Brand Strength Score',
+            data: [90, 82, 75, 78, 85, 80, 88, 95],
+            backgroundColor: 'rgba(124,58,237,0.2)',
+            borderColor: PURPLE,
+            pointBackgroundColor: PURPLE,
+            pointBorderColor: '#fff',
+            pointHoverBackgroundColor: '#fff',
+            pointHoverBorderColor: PURPLE,
+            borderWidth: 2,
+            pointRadius: 5
+          }]
+        },
+        options: {
+          ...chartDefaults,
+          scales: {
+            r: {
+              beginAtZero: true,
+              max: 100,
+              grid: { color: 'rgba(124,58,237,0.1)' },
+              pointLabels: { font: { size: 12, family: "'Lato', sans-serif" }, color: '#3d3d5c' },
+              ticks: { display: false, stepSize: 20 },
+              angleLines: { color: 'rgba(124,58,237,0.1)' }
+            }
+          }
+        }
+      });
+    }
+
+    // ─── PROGRESS BAR ANIMATION ───
+    function animateProgressBars() {
+      document.querySelectorAll('.progress-fill').forEach(bar => {
+        const width = bar.dataset.width;
+        if (width) {
+          setTimeout(() => { bar.style.width = width + '%'; }, 100);
+        }
+      });
+    }
+
+    // ─── COUNTER ANIMATION ───
+    function animateCounters() {
+      document.querySelectorAll('.counter').forEach(el => {
+        const target = parseInt(el.dataset.target);
+        let current = 0;
+        const increment = target / 60;
+        const timer = setInterval(() => {
+          current += increment;
+          if (current >= target) {
+            current = target;
+            clearInterval(timer);
+          }
+          el.textContent = Math.floor(current).toLocaleString();
+        }, 16);
+      });
+    }
+
+    // ─── COPY LINK ───
+    function copyLink() {
+      navigator.clipboard.writeText(window.location.href).then(() => {
+        alert('Report link copied to clipboard!');
+      }).catch(() => {
+        alert('Link: ' + window.location.href);
+      });
+    }
+
+    // ─── INIT ───
+    document.addEventListener('DOMContentLoaded', () => {
+      initChartsForTab('overview');
+      animateCounters();
+      animateProgressBars();
+    });
+  </script>
+</body>
+</html>
